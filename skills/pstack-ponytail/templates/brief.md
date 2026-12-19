@@ -1,7 +1,10 @@
 Goal: <one sentence: what exists when this is done, and why the user wants it>
+Route: <poteto-mode playbook and pstack skills routed for this task>
 Owns: <space-separated paths, dirs or globs this change may touch; nothing else>
 Check: <one shell command run from the repo root whose exit 0 proves tests/types/build pass>
 Verify: <optional shell command for runtime, surface, property, or formal verification>
+Views: <UI routes/viewports to capture before and after as PNGs, or none>
+Physical: <real-device, browser, or manual test steps to execute and record, or none>
 Deps: none   <or exact new packages allowed; any other manifest change fails gates.py>
 Ladder: <ponytail ladder decision: what is skipped, which existing helper, stdlib, or platform feature to reuse>
 
@@ -24,15 +27,17 @@ Standard:
 - No TODO/FIXME/XXX/HACK or debug output leftovers.
 - Delete dead code you touch.
 - Leave one runnable check for non-trivial logic that fails when the behavior breaks.
-- Run `python3 <skill-root>/scripts/gates.py check --brief <this-brief>` and `report` before finishing.
+- Run `python3 <skill-root>/scripts/gates.py check --brief <this-brief>` and `report --evidence <evidence.json>` before finishing.
 - Stop (report BLOCKED) before any deploy, data deletion, third-party network call, or secret access.
 
 Final message, exactly:
 RESULT: PASS | ISSUES | BLOCKED
 Files changed: <list>
-Gates: <GREEN | RED + report path>
+Gates: <GREEN | RED + report.html and report.md paths>
 Check: <command> -> exit <n>, tail: <last lines>
 Verify: <command -> exit <n>, measured evidence | none>
+Views: <view count and red-box counts | none>
+Physical: <steps verified/total | none>
 Ladder: <rung taken and existing code/stdlib reused>
 Skipped: <what was skipped or not verified, plus each shortcut with its ceiling and upgrade path>
 Doubts: <least certain points, one line each>

@@ -26,7 +26,7 @@ result". No case, no lowered score. No style taste, no "consider".
 2. Safe: injection, secrets, missing trust-boundary validation, swallowed errors, data loss, bad write order.
 3. Holds under expected load: check-then-write races, unbounded memory, N+1 queries, O(n^2). Name the load assumed.
 4. Root cause: fixes the cause; no guard, retry, timer, catch-all, or special case hiding a symptom.
-5. Tested & verified: risky new logic has a test that fails when it breaks, and real-surface verification matches the change.
+5. Tested & verified: risky new logic has a test that fails when it breaks, real-surface verification matches the change, UI changes include before/after screenshots whose red rectangles match the claimed edits, and required physical/manual test runs are recorded.
 6. Lean (ponytail ladder): speculative or dead code, reimplemented repo helper (name its path), stdlib/platform alternative, unapproved or avoidable dependency, single-implementation abstraction, duplicated logic.
 7. Self-explaining and in shape: names and structure read without comments; explicit data shape (types, state machine, table) rather than scattered conditionals; matches surrounding code.
 8. Fit: does exactly what its goal and commits claim, nothing extra.
