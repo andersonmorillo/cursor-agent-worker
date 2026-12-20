@@ -61,13 +61,33 @@ One override everywhere: ponytail normally permits one-line why comments and `sh
 
 `gates.py report` adds deterministic **garden and shape signals** (informational, not hard fails): file-role counts (`source`, `test`, `manifest`, `doc`, `other`), net line delta (`+A / -D`), `source-without-test`, `large-net-addition` (`>300` net lines), `manifest-changed`, `unscanned-files`, `binary-files`, and `no-verify-run`.
 
-## 0. Load and route (once per session)
+## 0. Load, isolate branch, and route (once per session)
 
 ```bash
 GATES=<path-to-this-skill>/scripts/gates.py
 PSTACK=$(python3 "$GATES" pstack)
 git status --short
+git branch --show-current
 ```
+
+**Isolate every editing session in its own branch and linked worktree** so concurrent chat sessions never overwrite, stage, or commit each other's code:
+
+- Before editing any file (skip for pure read-only questions/reviews), do **not** edit in the shared primary checkout and do **not** run `git checkout -b` / `git switch -c` there (switching branches in a shared checkout still collides with other sessions' uncommitted files).
+- Create a dedicated branch and linked `git worktree` outside the primary repo directory from the current base commit (or reuse the existing worktree for the same task):
+
+```bash
+REPO_ROOT=$(git rev-parse --show-toplevel)
+BASE_REF=$(git rev-parse HEAD)
+SLUG=<short-task-slug>
+BRANCH="agent/$SLUG"
+WT="$(dirname "$REPO_ROOT")/.worktrees/$(basename "$REPO_ROOT")-$SLUG"
+git worktree add -b "$BRANCH" "$WT" "$BASE_REF"
+```
+
+- Run all edits, tests, `gates.py` checks/reports, and commits inside `"$WT"` on `"$BRANCH"`. Never stash, reset, revert, or sweep (`git add -A` / `git add -u`) uncommitted changes in the primary checkout or in another session's worktree.
+- Symlink or install ignored local dependencies/env files inside `"$WT"` only as needed (never commit secrets or `.env*` files).
+- Skip creating a worktree only when the user explicitly asks to edit the current checkout directly; even then, check `git status --short` first and stage only files/hunks belonging to your task.
+- When finishing, report the branch and worktree path (and base commit). Leave the branch/worktree intact until the user merges or integrates it, or remove it only after landing (`git worktree remove "$WT"`).
 
 If `pstack` is installed, read `$PSTACK/skills/poteto-mode/SKILL.md`, the routed `$PSTACK/skills/<skill>/SKILL.md` and `$PSTACK/skills/principle-*/SKILL.md` files from the routing table above, and the harness guide under `$PSTACK/docs/harness/` (if present). Read `vendor/ponytail/AGENTS.md` beside this file. If `pstack` is not installed, this skill and its templates work standalone.
 
@@ -87,15 +107,16 @@ For multi-slice work, split by disjoint file ownership (`Owns:`), sequence block
 
 ## 2. Brief (when scoping or delegating)
 
-Copy `templates/brief.md` into `<git-common-dir>/pstack-ponytail/briefs/<name>.md` (outside the working tree) and fill in `Goal`, `Route`, `Owns`, `Check`, `Verify`, `Views`, `Physical`, `Deps`, `Ladder`, `Data shape`, `Imitate`, and `Principles that apply`. Hand it to a `pstack` delegate (`poteto-agent` / harness subagent) or use it as your own contract.
+Copy `templates/brief.md` into `<git-common-dir>/pstack-ponytail/briefs/<name>.md` (resolve `<git-common-dir>` with `COMMON=$(git rev-parse --git-common-dir)`; in a linked worktree `.git` is a file, not a directory) and fill in `Goal`, `Route`, `Branch`, `Worktree`, `Owns`, `Check`, `Verify`, `Views`, `Physical`, `Deps`, `Ladder`, `Data shape`, `Imitate`, and `Principles that apply`. Hand it to a `pstack` delegate (`poteto-agent` / harness subagent) or use it as your own contract.
 
 ## 3. Validate deterministically
 
-Run `gates.py check` before reading diffs or declaring success:
+Run `gates.py check` from inside your session worktree (`"$WT"`) before reading diffs or declaring success:
 
 ```bash
-python3 "$GATES" check --brief .git/pstack-ponytail/briefs/<name>.md
-python3 "$GATES" check --base HEAD --check "python3 -m unittest" --verify "./run-smoke.sh"
+COMMON=$(git rev-parse --git-common-dir)
+python3 "$GATES" check --brief "$COMMON/pstack-ponytail/briefs/<name>.md"
+python3 "$GATES" check --base "$BASE_REF" --check "python3 -m unittest" --verify "./run-smoke.sh"
 python3 "$GATES" check --base main --head my-branch --check "pytest" --json
 ```
 
@@ -157,7 +178,7 @@ Image paths resolve relative to `evidence.json`. For PNG pairs, `gates.py` autom
 Generate a self-contained offline User Validation Report saved outside the working tree (default `<git-common-dir>/pstack-ponytail/reports/<slug>/report.md` and `report.html`):
 
 ```bash
-python3 "$GATES" report --check "python3 -m unittest" --verify "./run-smoke.sh" --evidence .git/pstack-ponytail/reports/worktree/evidence.json --ponytail full
+python3 "$GATES" report --check "python3 -m unittest" --verify "./run-smoke.sh" --evidence "$COMMON/pstack-ponytail/reports/<slug>/evidence.json" --ponytail full
 python3 "$GATES" report --head my-branch --base main --check "npm ci && npm test"
 python3 "$GATES" report --head '#123' --check "npm ci && npm test" --json
 ```
@@ -195,7 +216,7 @@ Pair with `pstack`'s `correct` (recurring defects across sessions) and `no-prose
 
 ## 8. Final reply
 
-Keep it short and point the user straight to `report.html`: goal, routed playbook/skills, net diffstat, `GATE` status, clickable `report.html` and `report.md` paths, visual view count and red boxes, `SCORE` / `VERDICT` / `LEAN`, automated + physical test summary (measured / inferred / not verified), shortcuts and limits, and lessons encoded.
+Keep it short and point the user straight to `report.html`: goal, routed playbook/skills, session branch and worktree path (plus base commit), net diffstat, `GATE` status, clickable `report.html` and `report.md` paths, visual view count and red boxes, `SCORE` / `VERDICT` / `LEAN`, automated + physical test summary (measured / inferred / not verified), shortcuts and limits, and lessons encoded.
 
 ## Known limits
 

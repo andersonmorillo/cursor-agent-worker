@@ -1,5 +1,7 @@
 Goal: <one sentence: what exists when this is done, and why the user wants it>
 Route: <poteto-mode playbook and pstack skills routed for this task>
+Branch: <dedicated session branch, e.g. agent/<slug>; never edit a shared primary checkout>
+Worktree: <linked git worktree path outside the primary checkout, e.g. ../<repo>-<slug> or ../.worktrees/<repo>-<slug>>
 Owns: <space-separated paths, dirs or globs this change may touch; nothing else>
 Check: <one shell command run from the repo root whose exit 0 proves tests/types/build pass>
 Verify: <optional shell command for runtime, surface, property, or formal verification>
@@ -17,6 +19,7 @@ Also follow <skill-root>/vendor/ponytail/AGENTS.md with the no-comment, no-suppr
 Principles that apply: <pick 2-4, e.g. laziness-protocol, subtract-before-you-add, fix-root-causes, test-behavior-not-implementation, prove-it-works>
 
 Standard:
+- Work inside your dedicated `Branch` and `Worktree`. Never switch branches, stash, reset, revert, or sweep (`git add -A` / `git add -u`) uncommitted changes belonging to another session in the primary checkout.
 - List every place the change must reach before editing: callers, tests, fixtures, config, exports.
 - Smallest complete change: skip speculative needs, reuse codebase, stdlib/platform, installed deps, one line, then minimum new code.
 - Never cut trust-boundary validation, data-loss handling, security, or accessibility.
@@ -32,6 +35,7 @@ Standard:
 
 Final message, exactly:
 RESULT: PASS | ISSUES | BLOCKED
+Branch / Worktree: <branch> (<worktree path>, base <ref>)
 Files changed: <list>
 Gates: <GREEN | RED + report.html and report.md paths>
 Check: <command> -> exit <n>, tail: <last lines>
