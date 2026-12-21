@@ -1,13 +1,13 @@
 ---
 name: pstack-ponytail
-description: Default poteto-mode-style router for pstack skills paired with ponytail's smallest-complete-change ladder and user-validation reports (visual before/after screenshots with red rectangular change highlights, automated and physical test runs, deterministic gates, and scored review). Runs inside any agent harness (Claude Code, Cursor, Codex, or solo) without delegating to headless Cursor workers. Use by default to triage and route work across pstack skills, validate changes, run trust gates, produce a visual user-validation report, or keep AI-generated code lean and verifiable.
+description: Opt-in poteto-mode-style router for pstack skills paired with ponytail's smallest-complete-change ladder and user-validation reports (visual before/after screenshots with red rectangular change highlights, automated and physical test runs, deterministic gates, and scored review). Runs inside any agent harness (Claude Code, Cursor, Codex, or solo) without delegating to headless Cursor workers. Use ONLY when the user explicitly asks for it (names pstack, ponytail, poteto-mode, a validation report, or trust gates); never auto-load on ordinary coding chats. Triages and routes work across pstack skills, validate changes, run trust gates, produce a visual user-validation report, or keep AI-generated code lean and verifiable.
 ---
 
-# pstack + ponytail: Default Router & User Validation Reports
+# pstack + ponytail: Router & User Validation Reports (opt-in)
 
 This skill serves two jobs at once:
 
-1. **Default `poteto-mode` router** — triage every request, pick the matching playbook, route to the right `pstack` skills/principles (`$PSTACK/skills/<name>/SKILL.md` when installed, built-in table below when standalone), and enforce ponytail's smallest-complete-change ladder.
+1. **`poteto-mode` router** — triage every request, pick the matching playbook, route to the right `pstack` skills/principles (`$PSTACK/skills/<name>/SKILL.md` when installed, built-in table below when standalone), and enforce ponytail's smallest-complete-change ladder.
 2. **User-validation report** — finish every change with a self-contained `report.html` (plus `report.md`) so the user can validate the work in one place: before/after screenshots with **red rectangles** marking UI changes, automated command results, **physical/manual test runs**, deterministic gates, scorecard, and defect encoding.
 
 Build trust bottom-up, spending effort in the order of Lauren Tan's (poteto) **"All Code Is Slop (Except Mine)"** (`https://www.youtube.com/watch?v=O_zcc6Xl12g`):
@@ -19,7 +19,7 @@ Build trust bottom-up, spending effort in the order of Lauren Tan's (poteto) **"
 
 This skill works with `pstack` (`poteto-mode`, playbooks, principles, and whatever subagent mechanism your harness provides — or solo). It does **not** launch `cursor-agent` workers or restrict models.
 
-## Default Routing (`poteto-mode`)
+## Routing (`poteto-mode`)
 
 On every request, classify the task shape first and load the matching `pstack` skills (if `pstack` is installed) before editing or validating. Record the route in `evidence.json` under `routing` so Section 0 of the report shows why each skill ran.
 
@@ -29,6 +29,7 @@ On every request, classify the task shape first and load the matching `pstack` s
 | Bug fix | Root-Cause Bug Fix | `poteto-mode`, `principle-fix-root-causes`, `principle-test-behavior-not-implementation` | Regression test that fails before the fix + real-surface reproduction before/after |
 | Feature / refactor | Minimal Complete Slice | `poteto-mode`, `principle-laziness-protocol`, `principle-subtract-before-you-add` | `Check:` tests + `Verify:` CLI/runtime/UI surface run |
 | Review / PR / validation | Evidence-First Review | `poteto-mode`, `interrogate` (when large/contested) | `gates.py report` (`report.html` + `report.md`) + scorecard |
+| Tool / library / stack comparison | Evidence-First Tool Comparison | `poteto-mode`, `principle-laziness-protocol`, `principle-prove-it-works` | Disposable same-task benchmark + measured metrics + visual renders/screenshots + standalone comparison report |
 | Recurring defect across runs | Encode & Prune | `poteto-mode`, `correct`, `no-prose` | Higher-level type/lint/gate check + delete replaced prose |
 
 If `pstack` is not installed, follow the same playbooks and principles directly from this skill and `vendor/ponytail/`.
@@ -192,6 +193,15 @@ Both `report.html` (embedded base64 screenshots, interactive tabs, Side-by-side 
 3. **Deterministic validation gates & garden signals** — exact pass/FAIL table, role counts, net diffstat, and deterministic warnings.
 4. **Review scorecard** — rubric sourced from `templates/pr-review.md` (scores 0-2 across 8 dimensions).
 5. **Defect-to-check encoding** — table mapping every defect class to the highest code-level check that prevents it next time.
+
+### Tool comparison report (no template required)
+
+When comparing tools, libraries, or stacks before choosing one, produce a standalone comparison report outside the target repo (Markdown artifact or self-contained HTML — shape it freely to fit the candidates, no template file needed):
+
+- **Same-task disposable benchmark:** install and run each candidate in a temporary scratch directory (e.g. `/tmp/...`) on the exact same realistic task so the target repo's manifests and lockfiles stay untouched.
+- **Measured metrics over docs claims:** record real install/bundle/WASM size, cold-start and run times, output artifacts, license, and any real dependency, peer, or runtime errors encountered.
+- **Visual proof:** capture screenshots or renders of the actual outputs side by side (same camera angle/viewport where applicable) and/or each tool's live workbench, and embed them in the report.
+- **Clear verdict:** separate what was actually measured from what was only inspected/not tested, pick the winner against the repo's real constraints (ponytail ladder), and name the ceiling and upgrade path.
 
 ## 6. Review from evidence
 
