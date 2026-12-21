@@ -327,6 +327,19 @@ class GatesTest(unittest.TestCase):
             self.assertNotIn("grok-4.7", text)
             self.assertNotIn("composer-2.5", text)
 
+    def test_code_change_diagram_renders_in_html_and_markdown(self):
+        files = [
+            {"path": "src/a.py", "status": "A", "ins": 10, "del": 0, "role": "source"},
+            {"path": "src/<b>.py", "status": "M", "ins": 3, "del": 5, "role": "source"},
+        ]
+        html = gates.render_diagram_html(files)
+        self.assertIn("<svg", html)
+        self.assertNotIn("<b>.py", html)
+        self.assertIn("&lt;b&gt;.py", html)
+        md = "\n".join(gates.render_diagram_markdown(files))
+        self.assertIn("A a.py  +10/-0", md)
+        self.assertIn("No files", gates.render_diagram_html([]))
+
     def test_diff_png_boxes_detects_regions_filters_and_resizes(self):
         base = make_png(80, 60, lambda x, y: (240, 240, 240, 255), color_type=6, filter_type=0)
         same = make_png(80, 60, lambda x, y: (240, 240, 240, 255), color_type=6, filter_type=4)

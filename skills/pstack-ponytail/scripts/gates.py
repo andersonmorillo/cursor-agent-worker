@@ -508,6 +508,7 @@ def evaluate(repo, refs, owns, allowed_deps, check_cmd, verify_cmd):
             gates.append(run_command_gate("Verify", verify_cmd, run_cwd))
 
     roles = {"source": [], "test": [], "manifest": [], "doc": [], "other": []}
+    files = []
     binary_files = []
     unscanned_files = []
     insertions = 0
@@ -516,6 +517,7 @@ def evaluate(repo, refs, owns, allowed_deps, check_cmd, verify_cmd):
         role = file_role(f)
         roles[role].append(f)
         stat = changes["stats"].get(f, {"ins": 0, "del": 0, "binary": False})
+        files.append({"path": f, "status": st, "ins": stat["ins"], "del": stat["del"], "role": role})
         insertions += stat["ins"]
         deletions += stat["del"]
         if stat["binary"]:
@@ -581,6 +583,7 @@ def evaluate(repo, refs, owns, allowed_deps, check_cmd, verify_cmd):
         "deletions": deletions,
         "net_lines": net_lines,
         "roles": {k: len(v) for k, v in roles.items()},
+        "files": files,
         "pstack_root": find_pstack(),
         "signals": signals,
         "gates": gates,
@@ -993,6 +996,72 @@ def _as_list(value):
     return value if isinstance(value, list) else [value]
 
 
+DIAGRAM_MAX_FILES = 60
+STATUS_COLOR = {"A": "var(--ok)", "M": "var(--warn)", "D": "var(--bad)"}
+
+
+def _diagram_groups(files):
+    groups = {}
+    for f in files:
+        head, _, _ = f["path"].rpartition("/")
+        groups.setdefault(head or ".", []).append(f)
+    return sorted(groups.items())
+
+
+def render_diagram_markdown(files):
+    if not files:
+        return ["_No files changed._"]
+    lines = ["```text"]
+    for d, items in _diagram_groups(files):
+        lines.append(f"{d}/")
+        for f in items[:DIAGRAM_MAX_FILES]:
+            name = f["path"].rsplit("/", 1)[-1]
+            lines.append(f"  {f['status']} {name}  +{f['ins']}/-{f['del']}  [{f['role']}]")
+    lines.append("```")
+    return lines
+
+
+def render_diagram_html(files):
+    if not files:
+        return '<p class="muted small">No files changed.</p>'
+    shown = sorted(files, key=lambda f: f["path"])[:DIAGRAM_MAX_FILES]
+    hidden = len(files) - len(shown)
+    peak = max(max(f["ins"], f["del"]) for f in shown) or 1
+    row_h, left, bar_w, width = 22, 330, 200, 900
+    parts = []
+    y = 4
+    last_dir = None
+    for f in shown:
+        d, _, name = f["path"].rpartition("/")
+        if d != last_dir:
+            parts.append(f'<text x="4" y="{y + 14}" class="dir" style="font:600 12px ui-monospace,monospace;fill:var(--muted)">{esc(d or ".")}/</text>')
+            y += row_h
+            last_dir = d
+        color = STATUS_COLOR.get(f["status"], "var(--muted)")
+        ins_w = f["ins"] / peak * bar_w
+        del_w = f["del"] / peak * bar_w
+        parts.append(
+            f'<g><title>{esc(f["path"])} ({esc(f["status"])}, +{f["ins"]}/-{f["del"]}, {esc(f["role"])})</title>'
+            f'<rect x="22" y="{y + 3}" width="14" height="14" rx="3" style="fill:{color}"/>'
+            f'<text x="29" y="{y + 14}" text-anchor="middle" style="font:700 10px ui-monospace,monospace;fill:#fff">{esc(f["status"])}</text>'
+            f'<text x="44" y="{y + 15}" style="font:12px ui-monospace,monospace;fill:var(--fg)">{esc(name)}</text>'
+            f'<rect x="{left}" y="{y + 4}" width="{ins_w:.1f}" height="6" style="fill:var(--ok)"/>'
+            f'<rect x="{left}" y="{y + 11}" width="{del_w:.1f}" height="6" style="fill:var(--bad)"/>'
+            f'<text x="{left + bar_w + 10}" y="{y + 15}" style="font:11px ui-monospace,monospace;fill:var(--muted)">+{f["ins"]}/-{f["del"]} · {esc(f["role"])}</text></g>'
+        )
+        y += row_h
+    height = y + 6
+    more = f'<p class="muted small">+{hidden} more file(s) not drawn.</p>' if hidden else ""
+    legend = (
+        '<p class="small muted"><span class="badge ok">A added</span> <span class="badge warn">M modified</span> '
+        '<span class="badge bad">D deleted</span> · green bar = insertions, red bar = deletions (scaled to the largest file).</p>'
+    )
+    return (
+        f'{legend}<div class="frame"><svg class="shot" viewBox="0 0 {width} {height}" role="img" '
+        f'aria-label="Changed files grouped by directory with insertion and deletion bars">{"".join(parts)}</svg></div>{more}'
+    )
+
+
 def render_markdown(result, title, ponytail_level, evidence=None, views=()):
     evidence = evidence or {}
     routing = evidence.get("routing") if isinstance(evidence.get("routing"), dict) else {}
@@ -1074,6 +1143,8 @@ def render_markdown(result, title, ponytail_level, evidence=None, views=()):
             lines.extend(["", f"### Output tail: {g['name']}", "", "```"])
             lines.extend(g["tail"])
             lines.append("```")
+    lines.extend(["", "### Code change diagram", ""])
+    lines.extend(render_diagram_markdown(result.get("files", [])))
     lines.extend(["", "## 3. Verification evidence", ""])
     if views:
         lines.extend(
@@ -1505,6 +1576,11 @@ code {{ font-family: ui-monospace, monospace; font-size: 12px; }}
       <div class="card-sub"><div class="small"><strong>Routed Skills</strong></div><ul class="plain">{skills_html}</ul></div>
       <div class="card-sub"><div class="small"><strong>Ponytail Ladder</strong></div><div class="small">{esc(ladder)}</div><ul class="plain muted">{skipped_html}</ul></div>
     </div>
+  </section>
+
+  <section class="card">
+    <h2>0b. Code Change Diagram</h2>
+    {render_diagram_html(result.get("files", []))}
   </section>
 
   <section class="card">
