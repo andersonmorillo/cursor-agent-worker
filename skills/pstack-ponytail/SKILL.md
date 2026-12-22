@@ -8,7 +8,7 @@ description: Opt-in poteto-mode-style router for pstack skills paired with ponyt
 This skill serves two jobs at once:
 
 1. **`poteto-mode` router** — triage every request, pick the matching playbook, route to the right `pstack` skills/principles (`$PSTACK/skills/<name>/SKILL.md` when installed, built-in table below when standalone), and enforce ponytail's smallest-complete-change ladder.
-2. **User-validation report** — finish every change with a self-contained `report.html` (plus `report.md`) so the user can validate the work in one place: before/after screenshots with **red rectangles** marking UI changes, automated command results, **physical/manual test runs**, deterministic gates, scorecard, and defect encoding.
+2. **User-validation report** — finish every change with a self-contained `report.html` (plus `report.md`) so the user can validate the work in one place: before/after screenshots with **red rectangles** marking UI changes, automated command results, **physical/manual test runs**, deterministic gates, scorecard, and defect encoding. Then self-check the full diff against the original request, list every change, and ask the user whether all of those changes are right. Wait for that answer before treating the work as done.
 
 Build trust bottom-up, spending effort in the order of Lauren Tan's (poteto) **"All Code Is Slop (Except Mine)"** (`https://www.youtube.com/watch?v=O_zcc6Xl12g`):
 
@@ -224,9 +224,27 @@ For each defect class discovered in validation or review, push the fix to the hi
 
 Pair with `pstack`'s `correct` (recurring defects across sessions) and `no-prose` (delete repo prose once a check covers it).
 
-## 8. Final reply
+## 8. Ask the user and confirm every change
 
-Keep it short and point the user straight to `report.html`: goal, routed playbook/skills, session branch and worktree path (plus base commit), net diffstat, `GATE` status, clickable `report.html` and `report.md` paths, visual view count and red boxes, `SCORE` / `VERDICT` / `LEAN`, automated + physical test summary (measured / inferred / not verified), shortcuts and limits, and lessons encoded.
+Do not treat the task as done after the report. First self-check, then ask the user.
+
+Self-check against the original request:
+1. Re-read the request and the full diff (`git diff` plus untracked files).
+2. List every changed file and the intended effect of that file.
+3. Confirm each requested item appears in the diff, and that no extra file changed.
+4. Confirm callers, tests, Check, and Verify still match the change.
+
+Then ask the user, in the same reply as the report pointers:
+
+- Show the change list (file + one-line effect).
+- Ask exactly: **Are all of these changes right? Reply yes, or name what is wrong or missing.**
+- Stop and wait for the answer. Do not merge, clean up the worktree, or start the next task until they reply.
+
+If the user says yes, the change is confirmed. If they name a miss or a wrong change, fix it, re-run gates and the report, then ask the same question again.
+
+## 9. Final reply
+
+Keep it short and point the user straight to `report.html`: goal, routed playbook/skills, session branch and worktree path (plus base commit), net diffstat, `GATE` status, clickable `report.html` and `report.md` paths, visual view count and red boxes, `SCORE` / `VERDICT` / `LEAN`, automated + physical test summary (measured / inferred / not verified), shortcuts and limits, lessons encoded, the change list from section 8, and the confirmation question. End by waiting for the user's answer.
 
 ## Known limits
 

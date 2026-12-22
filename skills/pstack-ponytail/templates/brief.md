@@ -46,3 +46,6 @@ Ladder: <rung taken and existing code/stdlib reused>
 Skipped: <what was skipped or not verified, plus each shortcut with its ceiling and upgrade path>
 Doubts: <least certain points, one line each>
 Encoded: <defect class -> level -> file, or none>
+Changes: <each changed file and its one-line effect>
+Ask: Are all of these changes right? Reply yes, or name what is wrong or missing.
+User confirmation: pending
